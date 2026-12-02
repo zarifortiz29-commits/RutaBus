@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RutaBus - FESC</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+</head>
+<body>
+
+    <div class="phone-container">
+
+        <!-- Header -->
+        <header>
+            <h1 id="header-title">RutaBus</h1>
+            <div class="header-icons">
+                <button id="search-toggle-btn" aria-label="Buscar">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+                <button id="notification-btn" aria-label="Notificaciones">
+                    <i class="fa-solid fa-bell"></i>
+                    <span class="notification-badge" id="notif-badge"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Panel flotante de Notificaciones -->
+        <div id="notification-panel" class="notification-panel">
+            <div class="notification-header">
+                <h3>Avisos y Reportes (<span id="notif-count">0</span>)</h3>
+                <div class="notif-header-actions">
+                    <button type="button" id="clear-notifications-btn" class="notif-clear-btn" title="Borrar anuncios">Limpiar</button>
+                    <button type="button" id="close-notifications" aria-label="Cerrar notificaciones">×</button>
+                </div>
+            </div>
+            <div class="notification-body" id="notification-list"></div>
+        </div>
+
+        <!-- Barra de Búsqueda -->
+        <div class="search-box" id="search-box">
+            <div class="search-container">
+                <i class="fa-solid fa-search"></i>
+                <input type="text" id="search-input" placeholder="Buscar ruta, andén, parada o hora...">
+            </div>
+        </div>
+
+        <!-- CUERPO PRINCIPAL -->
+        <main class="app-body">
+
+            <!-- Selector Global de Ruta -->
+            <div class="route-selector-bar">
+                <label for="route-select">Ruta:</label>
+                <select id="route-select" class="route-select"></select>
+            </div>
+
+            <!-- VISTA 1: MAPA / RUTA ACTIVA -->
+            <section id="view-map" class="view-section active-view">
+                <div class="card-box card-live">
+                    <div class="card-header-live">
+                        <span class="route-badge" id="active-route-badge">Intercampus</span>
+                        <span class="live-status">
+                            <span class="live-dot"></span> <span id="live-clock">--:--</span>
+                        </span>
+                    </div>
+
+                    <div class="live-metrics">
+                        <div class="metric-pill">
+                            <span class="metric-label">Tarifa ahora</span>
+                            <strong class="metric-value" id="current-fare-badge">$3.00</strong>
+                        </div>
+                        <div class="metric-pill">
+                            <span class="metric-label">Próxima salida</span>
+                            <strong class="metric-value" id="next-departure-badge">--:--</strong>
+                        </div>
+                    </div>
+
+                    <p class="live-text" id="live-eta-text">Calculando próxima unidad...</p>
+                    <p class="live-note" id="route-note"></p>
+                </div>
+
+                <div class="card-box">
+                    <div class="card-title-row">
+                        <h2>Puntos de Abordaje y Paradas</h2>
+                        <div class="mini-toggle">
+                            <button type="button" class="mini-btn active" id="dir-to-c4">Hacia C4</button>
+                            <button type="button" class="mini-btn" id="dir-from-c4">Desde C4</button>
+                        </div>
+                    </div>
+                    <div class="timeline" id="stops-timeline"></div>
+                </div>
+            </section>
+
+            <!-- VISTA 2: HORARIOS -->
+            <section id="view-schedules" class="view-section">
+                <div class="card-box">
+                    <div class="card-title-row">
+                        <h2>Itinerario de Salidas</h2>
+                        <div class="mini-toggle">
+                            <button type="button" class="mini-btn active" id="day-weekday">Lun - Vie</button>
+                            <button type="button" class="mini-btn" id="day-saturday">Sabatino</button>
+                        </div>
+                    </div>
+                    <p class="schedule-fare-hint" id="schedule-fare-hint"></p>
+                    <div class="schedule-groups" id="schedule-list"></div>
+                </div>
+            </section>
+
+            <!-- VISTA 3: REPORTES -->
+            <section id="view-alerts" class="view-section">
+                <div class="card-box">
+                    <h2>Reportar Incidencia</h2>
+                    <form id="report-form">
+                        <div class="form-group">
+                            <label for="select-route">Ruta</label>
+                            <select id="select-route" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="select-problem">Tipo de Problema</label>
+                            <select id="select-problem" class="form-control">
+                                <option value="Retraso en salida">Retraso en salida</option>
+                                <option value="Unidad llena">Unidad llena</option>
+                                <option value="Unidad no se presentó en andén/toril">Unidad no se presentó en andén/toril</option>
+                                <option value="Cambio de tarifa o aviso">Cambio de tarifa o aviso</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="report-description">Descripción breve</label>
+                            <textarea id="report-description" class="form-control" rows="3" placeholder="Ej. No salió la unidad del horario programado..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn-primary">Enviar Reporte y Notificar</button>
+                    </form>
+                    <p id="report-status" class="status-message"></p>
+                </div>
+
+                <div class="card-box" id="saved-reports-box" style="display: none;">
+                    <div class="card-title-row">
+                        <h2>Reportes Registrados (<span id="reports-count">0</span>)</h2>
+                        <div class="report-actions-bar">
+                            <select id="filter-reports-route" class="mini-select" aria-label="Filtrar reportes por ruta">
+                                <option value="ALL">Todas las rutas</option>
+                            </select>
+                            <button type="button" class="mini-action-btn" id="export-reports-btn" title="Descargar JSON">
+                                <i class="fa-solid fa-download"></i>
+                            </button>
+                            <button type="button" class="mini-action-btn danger" id="clear-reports-btn" title="Borrar todo">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="saved-reports-list" id="saved-reports-list"></div>
+                </div>
+            </section>
+
+            <!-- VISTA 4: CUENTA / PERFIL -->
+            <section id="view-account" class="view-section">
+                <div class="card-box profile-card">
+                    <div class="avatar">ZO</div>
+                    <p class="profile-name">Zarif Ortiz Islas</p>
+                    <p class="profile-career">Licenciatura en Informática - FESC</p>
+                    <hr class="profile-divider">
+                    <div class="profile-details">
+                        <p><i class="fa-solid fa-envelope icon-blue"></i> zarif.ortiz@cuautitlan.unam.mx</p>
+                        <p><i class="fa-solid fa-id-card icon-green"></i> Requisito: Presentar credencial UNAM</p>
+                        <p><i class="fa-solid fa-clock icon-blue"></i> Unidades en toril: 15 min antes</p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- BARRA DE NAVEGACIÓN INFERIOR -->
+        <nav>
+            <button class="nav-item active" data-view="map">
+                <i class="fa-solid fa-map"></i>
+                <span>Mapa</span>
+            </button>
+            <button class="nav-item" data-view="schedules">
+                <i class="fa-solid fa-calendar-days"></i>
+                <span>Horarios</span>
+            </button>
+            <button class="nav-item" data-view="alerts">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>Reportes</span>
+            </button>
+            <button class="nav-item" data-view="account">
+                <i class="fa-solid fa-user"></i>
+                <span>Cuenta</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
